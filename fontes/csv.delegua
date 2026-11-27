@@ -1,8 +1,247 @@
-// Pacote `csv`: leitura e escrita de arquivos CSV, escrito em Delégua.
+// Pacote `csv`: leitura e escrita de CSV, escrito em Delégua.
 //
 // Ponto de entrada do pacote (veja pacoteca.jsonc). Uso:
 //
 //     importar tudo como csv de "csv"
 //
-// A interface segue a do pacote npm @designliquido/delegua-csv, usado pelo delegua-node,
-// para que o mesmo programa funcione em todas as realizações.
+//     var tabela = csv.textoParaObjetoCsv("nome,idade\nAna,30")       // [["nome", "idade"], ["Ana", "30"]]
+//     var registros = csv.textoParaObjetoCsv("nome,idade\nAna,30", { "cabecalho": verdadeiro })
+//     escreva(csv.objetoCsvParaTexto(tabela))
+//
+// A interface segue a do pacote npm @designliquido/delegua-csv, usado pelo delegua-node
+// (textoParaObjetoCsv, objetoCsvParaTexto, vetorDicionariosParaCsv), com três funções a mais
+// para arquivos: lerCsv, escreverCsv e escreverRegistrosCsv.
+//
+// Opções (dicionário, todas opcionais): "delimitador" (","), "aspas" ("\""), "quebraLinha"
+// ("\n"), "cabecalho" (falso) e "ignorarLinhasVazias" (verdadeiro).
+importar tudo como arquivos de "arquivos"
+
+// ── Opções ──
+
+funcao opcao(opcoes, chave, valorPadrao) {
+    se opcoes == nulo {
+        retorna valorPadrao
+    }
+    se opcoes.contem(chave) {
+        var valor = opcoes[chave]
+        se valor != nulo {
+            retorna valor
+        }
+    }
+    retorna valorPadrao
+}
+
+// ── Análise ──
+
+funcao linhaVazia(linha) {
+    var i = 0
+    enquanto i < linha.tamanho() {
+        se texto(linha[i]).aparar().tamanho() > 0 {
+            retorna falso
+        }
+        i = i + 1
+    }
+    retorna verdadeiro
+}
+
+// Converte um texto CSV em uma tabela (vetor de vetores de texto) ou, com a opção
+// "cabecalho", em um vetor de dicionários indexados pelos nomes da primeira linha.
+funcao textoParaObjetoCsv(textoCsv, opcoes = nulo) {
+    var delimitador = opcao(opcoes, "delimitador", ",")
+    var aspas = opcao(opcoes, "aspas", "\"")
+    var quebraLinha = opcao(opcoes, "quebraLinha", "\n")
+    var cabecalho = opcao(opcoes, "cabecalho", falso)
+    var ignorarLinhasVazias = opcao(opcoes, "ignorarLinhasVazias", verdadeiro)
+
+    var conteudo = texto(textoCsv)
+    var tamanho = conteudo.tamanho()
+    var linhas = []
+    var atual = []
+    var campo = ""
+    var emAspas = falso
+    var i = 0
+    enquanto i < tamanho {
+        var caractere = conteudo[i]
+        var proximo = ""
+        se i + 1 < tamanho {
+            proximo = conteudo[i + 1]
+        }
+        se caractere == aspas {
+            se emAspas e proximo == aspas {
+                campo = campo + aspas
+                i = i + 2
+            } senao {
+                emAspas = nao emAspas
+                i = i + 1
+            }
+        } senao se nao emAspas e caractere == delimitador {
+            atual.adicionar(campo)
+            campo = ""
+            i = i + 1
+        } senao se nao emAspas e caractere == "\r" e proximo == "\n" {
+            atual.adicionar(campo)
+            campo = ""
+            linhas.adicionar(atual)
+            atual = []
+            i = i + 2
+        } senao se nao emAspas e caractere == quebraLinha {
+            atual.adicionar(campo)
+            campo = ""
+            linhas.adicionar(atual)
+            atual = []
+            i = i + 1
+        } senao {
+            campo = campo + caractere
+            i = i + 1
+        }
+    }
+    atual.adicionar(campo)
+    linhas.adicionar(atual)
+
+    var filtradas = []
+    var j = 0
+    enquanto j < linhas.tamanho() {
+        se nao ignorarLinhasVazias ou nao linhaVazia(linhas[j]) {
+            filtradas.adicionar(linhas[j])
+        }
+        j = j + 1
+    }
+
+    se nao cabecalho {
+        retorna filtradas
+    }
+    var registros = []
+    se filtradas.tamanho() == 0 {
+        retorna registros
+    }
+    var cabecalhos = filtradas[0]
+    var k = 1
+    enquanto k < filtradas.tamanho() {
+        var linha = filtradas[k]
+        var registro = {}
+        var c = 0
+        enquanto c < cabecalhos.tamanho() {
+            se c < linha.tamanho() {
+                registro[cabecalhos[c]] = linha[c]
+            } senao {
+                registro[cabecalhos[c]] = ""
+            }
+            c = c + 1
+        }
+        registros.adicionar(registro)
+        k = k + 1
+    }
+    retorna registros
+}
+
+// ── Escrita ──
+
+// Campo pronto para o CSV: entre aspas (com aspas internas dobradas) se contiver o
+// delimitador, aspas ou quebras de linha.
+funcao escaparCampo(valor, delimitador, aspas) {
+    se valor == nulo {
+        retorna ""
+    }
+    var conteudo = texto(valor)
+    se nao (conteudo.inclui(delimitador) ou conteudo.inclui(aspas) ou conteudo.inclui("\n") ou conteudo.inclui("\r")) {
+        retorna conteudo
+    }
+    var escapado = ""
+    var i = 0
+    enquanto i < conteudo.tamanho() {
+        var caractere = conteudo[i]
+        se caractere == aspas {
+            escapado = escapado + aspas + aspas
+        } senao {
+            escapado = escapado + caractere
+        }
+        i = i + 1
+    }
+    retorna aspas + escapado + aspas
+}
+
+funcao juntarCampos(campos, delimitador, aspas) {
+    var partes = []
+    var i = 0
+    enquanto i < campos.tamanho() {
+        partes.adicionar(escaparCampo(campos[i], delimitador, aspas))
+        i = i + 1
+    }
+    retorna partes.juntar(delimitador)
+}
+
+// Converte uma tabela (vetor de vetores) em texto CSV.
+funcao objetoCsvParaTexto(linhas, opcoes = nulo) {
+    var delimitador = opcao(opcoes, "delimitador", ",")
+    var aspas = opcao(opcoes, "aspas", "\"")
+    var quebraLinha = opcao(opcoes, "quebraLinha", "\n")
+    var textos = []
+    var i = 0
+    enquanto i < linhas.tamanho() {
+        textos.adicionar(juntarCampos(linhas[i], delimitador, aspas))
+        i = i + 1
+    }
+    retorna textos.juntar(quebraLinha)
+}
+
+// Converte um vetor de dicionários em texto CSV, com uma linha de cabeçalho. Sem `colunas`,
+// usa as chaves do primeiro registro.
+funcao vetorDicionariosParaCsv(registros, colunas = nulo, opcoes = nulo) {
+    var delimitador = opcao(opcoes, "delimitador", ",")
+    var aspas = opcao(opcoes, "aspas", "\"")
+    var quebraLinha = opcao(opcoes, "quebraLinha", "\n")
+    se registros.tamanho() == 0 {
+        se colunas == nulo {
+            retorna ""
+        }
+        retorna colunas.juntar(delimitador)
+    }
+    se colunas == nulo {
+        // Chama de novo em vez de reatribuir: no delegua-node, uma variável iniciada com
+        // nulo perde o vetor atribuído depois.
+        retorna vetorDicionariosParaCsv(registros, registros[0].chaves(), opcoes)
+    }
+    var cabecalhos = colunas
+    var textos = [juntarCampos(cabecalhos, delimitador, aspas)]
+    var i = 0
+    enquanto i < registros.tamanho() {
+        var registro = registros[i]
+        var valores = []
+        var c = 0
+        enquanto c < cabecalhos.tamanho() {
+            se registro.contem(cabecalhos[c]) {
+                valores.adicionar(registro[cabecalhos[c]])
+            } senao {
+                valores.adicionar("")
+            }
+            c = c + 1
+        }
+        textos.adicionar(juntarCampos(valores, delimitador, aspas))
+        i = i + 1
+    }
+    retorna textos.juntar(quebraLinha)
+}
+
+// ── Arquivos (funções adicionais) ──
+
+// Lê e analisa um arquivo CSV.
+funcao lerCsv(caminho, opcoes = nulo) {
+    se nao arquivos.eArquivo(caminho) {
+        falhar "Arquivo CSV não encontrado: " + caminho
+    }
+    retorna textoParaObjetoCsv(arquivos.lerTexto(caminho), opcoes)
+}
+
+// Grava uma tabela (vetor de vetores) em um arquivo CSV.
+funcao escreverCsv(caminho, linhas, opcoes = nulo) {
+    se nao arquivos.escreverTexto(caminho, objetoCsvParaTexto(linhas, opcoes)) {
+        falhar "Não foi possível escrever o arquivo CSV: " + caminho
+    }
+}
+
+// Grava um vetor de dicionários em um arquivo CSV, com linha de cabeçalho.
+funcao escreverRegistrosCsv(caminho, registros, colunas = nulo, opcoes = nulo) {
+    se nao arquivos.escreverTexto(caminho, vetorDicionariosParaCsv(registros, colunas, opcoes)) {
+        falhar "Não foi possível escrever o arquivo CSV: " + caminho
+    }
+}

@@ -1,0 +1,89 @@
+importar { grupo, teste, afirmar } de "testes"
+importar tudo como csv de "../fontes/csv.delegua"
+importar tudo como arquivos de "arquivos"
+
+grupo("Análise", funcao() {
+    teste("tabela simples", funcao() {
+        var tabela = csv.textoParaObjetoCsv("nome,idade\nAna,30\nBeto,25")
+        afirmar.igual(3, tabela.tamanho())
+        afirmar.igual("nome", tabela[0][0])
+        afirmar.igual("idade", tabela[0][1])
+        afirmar.igual("Beto", tabela[2][0])
+        afirmar.igual("25", tabela[2][1])
+    })
+
+    teste("aspas, aspas dobradas e delimitador entre aspas", funcao() {
+        var tabela = csv.textoParaObjetoCsv("a,\"b, c\",\"d \"\"e\"\"\"\n\"linha\nquebrada\",f")
+        afirmar.igual(2, tabela.tamanho())
+        afirmar.igual(3, tabela[0].tamanho())
+        afirmar.igual("b, c", tabela[0][1])
+        afirmar.igual("d \"e\"", tabela[0][2])
+        afirmar.igual("linha\nquebrada", tabela[1][0])
+        afirmar.igual("f", tabela[1][1])
+    })
+
+    teste("CRLF e linhas vazias", funcao() {
+        var tabela = csv.textoParaObjetoCsv("a,b\r\n\r\nc,d\r\n")
+        afirmar.igual(2, tabela.tamanho())
+        afirmar.igual("d", tabela[1][1])
+        var comVazias = csv.textoParaObjetoCsv("a\n\nb", { "ignorarLinhasVazias": falso })
+        afirmar.igual(3, comVazias.tamanho())
+        afirmar.igual("", comVazias[1][0])
+    })
+
+    teste("delimitador e aspas personalizados", funcao() {
+        var tabela = csv.textoParaObjetoCsv("x;'y;z'", { "delimitador": ";", "aspas": "'" })
+        afirmar.igual(2, tabela[0].tamanho())
+        afirmar.igual("y;z", tabela[0][1])
+    })
+
+    teste("registros com cabeçalho", funcao() {
+        var registros = csv.textoParaObjetoCsv("nome,idade\nAna,30\nBeto", { "cabecalho": verdadeiro })
+        afirmar.igual(2, registros.tamanho())
+        afirmar.igual("Ana", registros[0]["nome"])
+        afirmar.igual("30", registros[0]["idade"])
+        afirmar.igual("Beto", registros[1]["nome"])
+        afirmar.igual("", registros[1]["idade"])
+        afirmar.igual(0, csv.textoParaObjetoCsv("", { "cabecalho": verdadeiro }).tamanho())
+    })
+})
+
+grupo("Escrita", funcao() {
+    teste("tabela para texto, com escape", funcao() {
+        var linhas = [["nome", "observacao"], ["Ana", "gosta, de \"café\""], ["Beto", 25]]
+        afirmar.igual("nome,observacao\nAna,\"gosta, de \"\"café\"\"\"\nBeto,25", csv.objetoCsvParaTexto(linhas))
+        afirmar.igual("a;b", csv.objetoCsvParaTexto([["a", "b"]], { "delimitador": ";" }))
+    })
+
+    teste("registros para texto", funcao() {
+        var registros = [
+            { "nome": "Ana", "idade": 28, "cidade": "Rio de Janeiro" },
+            { "nome": "Bruno", "idade": 34, "cidade": "São Paulo" }
+        ]
+        afirmar.igual("nome,idade,cidade\nAna,28,Rio de Janeiro\nBruno,34,São Paulo", csv.vetorDicionariosParaCsv(registros))
+        afirmar.igual("cidade,nome\nRio de Janeiro,Ana\nSão Paulo,Bruno", csv.vetorDicionariosParaCsv(registros, ["cidade", "nome"]))
+        afirmar.igual("a,b", csv.vetorDicionariosParaCsv([], ["a", "b"]))
+        afirmar.igual("", csv.vetorDicionariosParaCsv([]))
+    })
+
+    teste("ida e volta", funcao() {
+        var linhas = [["a", "b,c"], ["\"d\"", "e\nf"]]
+        var volta = csv.textoParaObjetoCsv(csv.objetoCsvParaTexto(linhas))
+        afirmar.igual("b,c", volta[0][1])
+        afirmar.igual("\"d\"", volta[1][0])
+        afirmar.igual("e\nf", volta[1][1])
+    })
+})
+
+grupo("Arquivos", funcao() {
+    teste("escrever e ler CSV", funcao() {
+        var caminho = "testes/.temporario.csv"
+        csv.escreverCsv(caminho, [["x", "y"], ["1", "2"]])
+        var tabela = csv.lerCsv(caminho)
+        afirmar.igual("2", tabela[1][1])
+        csv.escreverRegistrosCsv(caminho, [{ "x": 3, "y": 4 }])
+        var registros = csv.lerCsv(caminho, { "cabecalho": verdadeiro })
+        afirmar.igual("4", registros[0]["y"])
+        arquivos.remover(caminho)
+    })
+})

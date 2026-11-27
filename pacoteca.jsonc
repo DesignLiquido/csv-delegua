@@ -10,5 +10,12 @@
 
   "dependencias": {},
 
-  "simbolos": []
+  "simbolos": [
+    { "tipo": "funcao", "nome": "textoParaObjetoCsv", "tipoRetorno": "qualquer", "argumentos": [{ "nome": "texto", "tipo": "texto" }, { "nome": "opcoes", "tipo": "dicionário" }], "documentacao": "Texto CSV para tabela (vetor de vetores) ou, com a opção cabecalho, vetor de dicionários." },
+    { "tipo": "funcao", "nome": "objetoCsvParaTexto", "tipoRetorno": "texto", "argumentos": [{ "nome": "linhas", "tipo": "vetor" }, { "nome": "opcoes", "tipo": "dicionário" }], "documentacao": "Tabela (vetor de vetores) para texto CSV." },
+    { "tipo": "funcao", "nome": "vetorDicionariosParaCsv", "tipoRetorno": "texto", "argumentos": [{ "nome": "registros", "tipo": "vetor" }, { "nome": "colunas", "tipo": "vetor" }, { "nome": "opcoes", "tipo": "dicionário" }], "documentacao": "Vetor de dicionários para texto CSV, com cabeçalho." },
+    { "tipo": "funcao", "nome": "lerCsv", "tipoRetorno": "qualquer", "argumentos": [{ "nome": "caminho", "tipo": "texto" }, { "nome": "opcoes", "tipo": "dicionário" }], "documentacao": "Lê e analisa um arquivo CSV." },
+    { "tipo": "funcao", "nome": "escreverCsv", "tipoRetorno": "vazio", "argumentos": [{ "nome": "caminho", "tipo": "texto" }, { "nome": "linhas", "tipo": "vetor" }, { "nome": "opcoes", "tipo": "dicionário" }], "documentacao": "Grava uma tabela em um arquivo CSV." },
+    { "tipo": "funcao", "nome": "escreverRegistrosCsv", "tipoRetorno": "vazio", "argumentos": [{ "nome": "caminho", "tipo": "texto" }, { "nome": "registros", "tipo": "vetor" }, { "nome": "colunas", "tipo": "vetor" }, { "nome": "opcoes", "tipo": "dicionário" }], "documentacao": "Grava um vetor de dicionários em um arquivo CSV." }
+  ]
 }

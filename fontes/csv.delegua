@@ -1,0 +1,8 @@
+// Pacote `csv`: leitura e escrita de arquivos CSV, escrito em Delégua.
+//
+// Ponto de entrada do pacote (veja pacoteca.jsonc). Uso:
+//
+//     importar tudo como csv de "csv"
+//
+// A interface segue a do pacote npm @designliquido/delegua-csv, usado pelo delegua-node,
+// para que o mesmo programa funcione em todas as realizações.
